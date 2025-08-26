@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorando la Hidrósfera</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-y: auto; /* Permitir scroll vertical */
+            overflow-x: hidden; /* Evitar doble barra de scroll */
+        }
+        #visualization-container {
+            overflow-x: auto; /* Permitir scroll horizontal para el gráfico */
+        }
+        .node {
+            cursor: pointer;
+        }
+        .node circle {
+            stroke: #fff;
+            stroke-width: 2px;
+            transition: transform 0.2s ease, fill 0.2s ease;
+        }
+        .node:hover circle {
+            transform: scale(1.1);
+        }
+        .node text {
+            font-weight: 600;
+            fill: #374151;
+            font-size: 15px;
+        }
+        .tooltip {
+            position: absolute;
+            text-align: left;
+            padding: 12px;
+            font-size: 14px;
+            background: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            max-width: 300px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .tooltip h3 {
+            margin-top: 0;
+            font-weight: 700;
+            color: #1e40af;
+        }
+        .link {
+            fill: none;
+            stroke: #cbd5e1;
+            stroke-width: 2px;
+        }
+    </style>
+</head>
+<body class="bg-blue-50 text-gray-800">
+
+    <div class="p-8 z-20">
+        <h1 class="text-3xl font-bold text-blue-800">Explorando la Hidrósfera 💧</h1>
+        <p class="text-gray-600 mt-2 max-w-lg">Una mirada interactiva al agua de nuestro planeta. <strong>Haz clic en los círculos</strong> para expandir las categorías y pasa el mouse sobre <strong>cualquier círculo</strong> para ver los detalles.</p>
+    </div>
+
+    <div id="visualization-container" class="w-full mb-12"></div>
+    <div id="tooltip" class="tooltip"></div>
+
+    <!-- Nueva sección de Cuadros Comparativos -->
+    <div class="px-8 py-4">
+        <h2 class="text-2xl font-bold text-blue-800 mb-6">Cuadros Comparativos</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+            <!-- Tabla 1: Aguas Continentales vs Oceánicas -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="font-bold text-lg mb-4 text-blue-700">Aguas Continentales vs. Oceánicas</h3>
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-blue-100">
+                        <tr>
+                            <th class="p-2">Característica</th>
+                            <th class="p-2">Continentales</th>
+                            <th class="p-2">Oceánicas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Salinidad</td>
+                            <td class="p-2">Dulce (baja)</td>
+                            <td class="p-2">Salada (alta)</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Volumen Total</td>
+                            <td class="p-2">~3%</td>
+                            <td class="p-2">~97%</td>
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-semibold">Ubicación</td>
+                            <td class="p-2">Sobre continentes</td>
+                            <td class="p-2">Entre continentes</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla 2: Lagos vs Lagunas -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="font-bold text-lg mb-4 text-blue-700">Lagos vs. Lagunas</h3>
+                 <table class="w-full text-sm text-left">
+                    <thead class="bg-blue-100">
+                        <tr>
+                            <th class="p-2">Cuerpo de Agua</th>
+                            <th class="p-2">Profundidad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Lago</td>
+                            <td class="p-2">Mayor a 8 metros</td>
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-semibold">Laguna</td>
+                            <td class="p-2">Menor a 8 metros</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Tabla 3: Tipos de Cuencas -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="font-bold text-lg mb-4 text-blue-700">Tipos de Cuencas Hidrográficas</h3>
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-blue-100">
+                        <tr>
+                            <th class="p-2">Tipo</th>
+                            <th class="p-2">Desembocadura</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Exorreicas</td>
+                            <td class="p-2">Drenan al mar u océano.</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Endorreicas</td>
+                            <td class="p-2">Drenan a lagos cerrados.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-semibold">Arreicas</td>
+                            <td class="p-2">Se evaporan o filtran.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla 4: Tipos de Mares -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="font-bold text-lg mb-4 text-blue-700">Tipos de Mares</h3>
+                <table class="w-full text-sm text-left">
+                     <thead class="bg-blue-100">
+                        <tr>
+                            <th class="p-2">Tipo</th>
+                            <th class="p-2">Característica</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Cerrados</td>
+                            <td class="p-2">Sin conexión a océanos.</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Litorales</td>
+                            <td class="p-2">Conexión directa y abierta.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-semibold">Continentales</td>
+                            <td class="p-2">Aislados, se conectan por estrechos.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+             <!-- Tabla 5: Corrientes Marinas -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="font-bold text-lg mb-4 text-blue-700">Corrientes Marinas</h3>
+                <table class="w-full text-sm text-left">
+                     <thead class="bg-blue-100">
+                        <tr>
+                            <th class="p-2">Tipo</th>
+                            <th class="p-2">Origen y Característica</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="p-2 font-semibold">Cálidas</td>
+                            <td class="p-2">Superficiales, se originan en zona intertropical.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-semibold">Frías</td>
+                            <td class="p-2">Se generan en zonas polares por ascenso de agua fría.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+
+    <script>
+        // --- Datos extraídos del documento ---
+        const data = {
+            name: "Hidrósfera",
+            description: "La hidrósfera abarca las tres cuartas partes del planeta cubiertas de agua, presente en estado líquido, sólido y gaseoso.",
+            children: [
+                {
+                    name: "Aguas Continentales",
+                    description: "Aguas almacenadas o que fluyen en los continentes. Generalmente son dulces.",
+                    children: [
+                        { name: "Lagos y Lagunas", description: "Depresiones con agua dulce sin contacto con el mar. La diferencia principal es la profundidad: lagos > 8m, lagunas < 8m." },
+                        { name: "Cuencas", description: "Depresión donde el agua converge en un punto. Se clasifican en: Exorreicas (drenan al mar), Endorreicas (drenan a lagos cerrados) y Arreicas (el agua se evapora o filtra)." },
+                        { name: "Acuíferos", description: "Rocas permeables que acumulan agua subterránea. Abastecen a un tercio de la población mundial." },
+                        { name: "Humedales", description: "Zonas de transición entre ecosistemas terrestres y acuáticos, de baja profundidad." }
+                    ]
+                },
+                {
+                    name: "Aguas Oceánicas",
+                    description: "Comprenden mares y océanos. Representan el 97% del agua total del planeta.",
+                    children: [
+                        { name: "Océanos", description: "Grandes masas de agua que separan los continentes: Pacífico, Atlántico, Índico, Glacial Ártico y Glacial Antártico." },
+                        { name: "Mares", description: "De menor volumen que los océanos. Pueden ser: Cerrados, Litorales o Continentales." }
+                    ]
+                },
+                {
+                    name: "Océano en Movimiento",
+                    description: "Las aguas oceánicas están en constante movimiento debido a corrientes y mareas.",
+                    children: [
+                        { name: "Corrientes Marinas", description: "Flujos de agua impulsados por vientos y rotación de la Tierra. Regulan la temperatura global." },
+                        { name: "Mareas", description: "Ascenso (plenamar) y descenso (bajamar) del nivel del mar, causados por la atracción de la Luna y el Sol." },
+                        { name: "Energía Mareomotriz", description: "Energía obtenida del movimiento de las mareas. Es una fuente predecible." }
+                    ]
+                },
+                {
+                    name: "Áreas Costeras",
+                    description: "Zonas de interfaz entre el mar y la tierra, de gran importancia ecológica y económica.",
+                    children: [
+                        { name: "Elementos", description: "Incluyen la línea de la costa, el litoral, la costa y la playa." },
+                        { name: "Importancia", description: "Son fuentes de recursos (pesca), base para puertos y recreo. Son ecológicamente frágiles." },
+                        { name: "Protección", description: "La sobreexplotación ha llevado a la creación de áreas marino-costeras protegidas." }
+                    ]
+                }
+            ]
+        };
+
+        // --- Configuración de la visualización D3 ---
+        const container = document.getElementById('visualization-container');
+        const margin = {top: 20, right: 180, bottom: 20, left: 180}; // Aumentar margen derecho para texto
+        const nodeSize = { width: 250, height: 45 };
+        const duration = 500; // Duración de la transición
+
+        const tree = d3.tree().nodeSize([nodeSize.height, nodeSize.width]);
+        const root = d3.hierarchy(data);
+        root.x0 = 0;
+        root.y0 = 0;
+
+        const svg = d3.select("#visualization-container").append("svg");
+            
+        const g = svg.append("g")
+            .attr("transform", `translate(${margin.left},${margin.top})`);
+
+        const tooltip = d3.select("#tooltip");
+
+        // Colapsar todo después del primer nivel
+        root.children.forEach(collapse);
+        update(root);
+
+        // Función para colapsar nodos
+        function collapse(d) {
+            if (d.children) {
+                d._children = d.children;
+                d._children.forEach(collapse);
+                d.children = null;
+            }
+        }
+
+        // Función principal de actualización
+        function update(source) {
+            const treeData = tree(root);
+            const nodes = treeData.descendants();
+            const links = treeData.links();
+
+            // Calcular nueva altura y anchura dinámica
+            let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
+            root.each(d => {
+                if (d.x < minX) minX = d.x;
+                if (d.x > maxX) maxX = d.x;
+                if (d.y > maxY) maxY = d.y;
+            });
+
+            const newHeight = maxX - minX + margin.top + margin.bottom + 50;
+            const newWidth = maxY + margin.left + margin.right;
+
+            svg.transition().duration(duration)
+                .attr("width", newWidth)
+                .attr("height", newHeight);
+                
+            g.transition().duration(duration)
+                .attr("transform", `translate(${margin.left},${-minX + margin.top})`);
+
+
+            // --- NODOS ---
+            const node = g.selectAll("g.node")
+                .data(nodes, d => d.id || (d.id = crypto.randomUUID()));
+
+            // Nodos que entran
+            const nodeEnter = node.enter().append("g")
+                .attr("class", "node")
+                .attr("transform", `translate(${source.y0},${source.x0})`)
+                .on("click", (event, d) => {
+                    if (d.children || d._children) {
+                        toggle(d);
+                        update(d);
+                    }
+                })
+                .on("mouseover", (event, d) => {
+                    tooltip.transition().duration(200).style("opacity", .95);
+                    tooltip.html(`<h3>${d.data.name}</h3><p>${d.data.description}</p>`)
+                        .style("left", (event.pageX + 15) + "px")
+                        .style("top", (event.pageY + 15) + "px");
+                })
+                .on("mouseout", () => {
+                    tooltip.transition().duration(500).style("opacity", 0);
+                });
+
+            nodeEnter.append("circle")
+                .attr("r", 1e-6)
+                .style("fill", d => d._children ? "#60a5fa" : "#dbeafe");
+
+            nodeEnter.append("text")
+                .attr("dy", "0.31em")
+                .attr("x", d => d.children || d._children ? -16 : 16)
+                .attr("text-anchor", d => d.children || d._children ? "end" : "start")
+                .text(d => d.data.name);
+
+            // Actualizar nodos
+            const nodeUpdate = nodeEnter.merge(node);
+
+            nodeUpdate.transition()
+                .duration(duration)
+                .attr("transform", d => `translate(${d.y},${d.x})`);
+
+            nodeUpdate.select("circle")
+                .attr("r", 10)
+                .style("fill", d => d._children ? "#3b82f6" : "#bfdbfe");
+
+            // Nodos que salen
+            const nodeExit = node.exit().transition()
+                .duration(duration)
+                .attr("transform", `translate(${source.y},${source.x})`)
+                .remove();
+
+            nodeExit.select("circle").attr("r", 1e-6);
+            nodeExit.select("text").style("fill-opacity", 1e-6);
+
+            // --- ENLACES ---
+            const link = g.selectAll("path.link")
+                .data(links, d => d.target.id);
+
+            // Enlaces que entran
+            const linkEnter = link.enter().insert("path", "g")
+                .attr("class", "link")
+                .attr("d", d => {
+                    const o = {x: source.x0, y: source.y0};
+                    return d3.linkHorizontal()({source: o, target: o});
+                });
+
+            // Actualizar enlaces
+            linkEnter.merge(link).transition()
+                .duration(duration)
+                .attr("d", d3.linkHorizontal().x(d => d.y).y(d => d.x));
+
+            // Enlaces que salen
+            link.exit().transition()
+                .duration(duration)
+                .attr("d", d => {
+                    const o = {x: source.x, y: source.y};
+                    return d3.linkHorizontal()({source: o, target: o});
+                })
+                .remove();
+
+            // Guardar posiciones antiguas para la transición
+            nodes.forEach(d => {
+                d.x0 = d.x;
+                d.y0 = d.y;
+            });
+        }
+        
+        // Función para alternar colapso/expansión
+        function toggle(d) {
+            if (d.children) {
+                d._children = d.children;
+                d.children = null;
+            } else {
+                d.children = d._children;
+                d._children = null;
+            }
+        }
+    </script>
+</body>
+</html>
